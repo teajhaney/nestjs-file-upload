@@ -1,0 +1,41 @@
+import {
+  Controller,
+  UploadedFile,
+  UseInterceptors,
+  Post,
+  Delete,
+  Param,
+} from '@nestjs/common';
+import { FileUploadService } from './file-upload.service';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
+
+@Controller('file-upload')
+export class FileUploadController {
+  constructor(private readonly fileUploadService: FileUploadService) {}
+
+  @Post()
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({
+        destination: './uplaods',
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+    }),
+  )
+  async uplaodFile(@UploadedFile() file: Express.Multer.File) {
+    return this.fileUploadService.uplaodFile(file);
+  }
+
+  @Delete(':id')
+  async delete(@Param('id') id: string) {
+    return this.fileUploadService.deleteFile(id);
+  }
+}
